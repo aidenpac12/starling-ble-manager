@@ -1,0 +1,13 @@
+[package]
+name = "starling-ble-manager"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+btleplug = { version = "0.13.6", features = ["jni"] }
+godot = "0.5.6"
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "sync", "time"] }
+uuid = { version = "1.29.3", features = ["v4"] }
