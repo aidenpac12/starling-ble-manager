@@ -207,7 +207,24 @@ impl BlePeripheral for WindowsPeripheral {
     }
 
     fn start_advertising(&self, local_name: &str, service_uuids: &[Uuid]) -> Result<(), String> {
-        todo!()
+        let params = GattServiceProviderAdvertisingParameters::new()
+            .map_err(|e| format!("params new failed: {e}"))?;
+        params
+            .SetIsDiscoverable(true)
+            .map_err(|e| format!("could not set to discoverable: {e}"))?;
+        params
+            .SetIsConnectable(true)
+            .map_err(|e| format!("could not set to connectable: {e}"))?;
+
+        let providers = self.providers.lock().map_err(|_| "mutex poisoned")?;
+        for provider in providers.iter() {
+            provider
+                .StartAdvertisingWithParameters(&params)
+                .map_err(|e| format!("could not start advertising: {e}"))?;
+        }
+
+        let _ = self.tx.send(BleEvent::AdvertisingStarted);
+        Ok(())
     }
 
     fn stop_advertising(&self) -> Result<(), String> {
