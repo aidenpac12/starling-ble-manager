@@ -684,6 +684,7 @@ name = "starling-ble-manager"
 version = "0.1.0"
 dependencies = [
  "btleplug",
+ "futures",
  "godot",
  "tokio",
  "uuid",

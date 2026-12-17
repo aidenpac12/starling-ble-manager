@@ -5,8 +5,7 @@ use godot::prelude::*;
 use tokio::runtime::Runtime;
 use uuid::Uuid;
 
-use crate::central::BleCentral;
-use crate::central::BleEvent;
+use crate::central::{self, BleCentral};
 use crate::events::BleEvent;
 use crate::peripheral::{create_peripheral, BlePeripheral, CharDef, ServiceDef};
 
@@ -72,7 +71,7 @@ impl INode for BleManager {
                     let bytes = PackedByteArray::from(data.as_slice());
                     self.base_mut().emit_signal(
                         "write_requested",
-                        &[central_id.to_variant(), char_uuid.to_variant(), data.to_variant()],
+                        &[central_id.to_variant(), char_uuid.to_variant(), bytes.to_variant()],
                     );
                 }
                 BleEvent::ReadRequested { central_id, char_uuid, request_id } => {
@@ -105,5 +104,76 @@ impl INode for BleManager {
 
 #[godot_api]
 impl BleManager {
-    
+    #[signal]
+    fn device_discovered(id: GString, name: GString, rssi: i32);
+    #[signal]
+    fn connected(id: GString);
+    #[signal]
+    fn disconnected(id: GString);
+    #[signal]
+    fn notification_received(device_id: GString, char_uuid: GString, data: PackedByteArray);
+    #[signal]
+    fn advertising_started();
+    #[signal]
+    fn write_requested(central_id: GString, char_uuid: GString, data: PackedByteArray);
+    #[signal]
+    fn read_requested(central_id: GString, char_uuid: GString, request_id: i64);
+    #[signal]
+    fn subscription_changed(central_id: GString, char_uuid: GString, subscribed: bool);
+    #[signal]
+    fn ble_error(message: GString);
+
+    #[func]
+    fn start_scan(&self) {
+        self.central.start_scan();
+    }
+
+    #[func]
+    fn stop_scan(&self) {
+        self.central.stop_scan();
+    }
+
+    #[func]
+    fn add_simple_service(&self, service_uuid: GString, char_uuid: GString) {
+        let Ok(svc) = Uuid::parse_str(&service_uuid.to_string()) else {
+            return;
+        };
+        let Ok(ch) = Uuid::parse_str(&char_uuid.to_string()) else {
+            return;
+        };
+        let def = ServiceDef {
+            uuid: svc,
+            characteristics: vec![CharDef {
+                uuid: ch,
+                readable: true,
+                writable: true,
+                notifiable: true,
+            }],
+        };
+        if let Err(e) = self.peripheral.add_service(def) {
+            godot_error!("BLE add service failed: {e}");
+        }
+    }
+
+    #[func]
+    fn start_advertising(&self, local_name: GString, service_uuids: PackedStringArray) {
+        let uuids: Vec<Uuid> = service_uuids
+            .as_slice()
+            .iter()
+            .filter_map(|s| Uuid::parse_str(&s.to_string()).ok())
+            .collect();
+        if let Err(e) = self.peripheral.start_advertising(&local_name.to_string(), &uuids) {
+            godot_error!("BLE start advertising failed: {e}");
+        }
+    }
+
+    #[func]
+    fn stop_advertising(&self) {
+        let _ = self.peripheral.stop_advertising();
+    }
+
+    #[func]
+    fn respond_to_read(&self, request_id: i64, data: PackedByteArray) {
+        let _ = self.peripheral.respond_to_read(request_id as u64, data.as_slice());
+    }
 }

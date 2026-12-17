@@ -8,6 +8,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 btleplug = { version = "0.13.6", features = ["jni"] }
+futures = "0.3.34"
 godot = "0.5.6"
 tokio = { version = "1.54.2", features = ["rt-multi-thread", "sync", "time"] }
 uuid = { version = "1.29.3", features = ["v4"] }
