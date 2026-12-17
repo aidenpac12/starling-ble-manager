@@ -3,7 +3,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
-use futures::future::pending;
 use tokio::runtime::Runtime;
 use uuid::Uuid;
 use windows::core::GUID;
@@ -16,6 +15,7 @@ use windows::Devices::Bluetooth::GenericAttributeProfile::{
 use windows::Foundation::TypedEventHandler;
 use windows::Storage::Streams::{DataReader, DataWriter};
 
+use crate::error::{BleError, BleResult};
 use crate::events::BleEvent;
 use crate::peripheral::{BlePeripheral, ServiceDef};
 
@@ -50,18 +50,11 @@ impl WindowsPeripheral {
 }
 
 impl BlePeripheral for WindowsPeripheral {
-    fn add_service(&self, service: ServiceDef) -> Result<(), String> {
-        let result = GattServiceProvider::CreateAsync(to_guid(service.uuid))
-            .map_err(|e| format!("create async failed: {e}"))?
-            .join()
-            .map_err(|e| format!("create async wait failed: {e}"))?;
+    fn add_service(&self, service: ServiceDef) -> BleResult<()> {
+        let result = GattServiceProvider::CreateAsync(to_guid(service.uuid))?.join()?;
 
-        let provider = result
-            .ServiceProvider()
-            .map_err(|e| format!("service provider failed: {e}"))?;
-        let local_service = provider
-            .Service()
-            .map_err(|e| format!("service failed: {e}"))?;
+        let provider = result.ServiceProvider()?;
+        let local_service = provider.Service()?;
 
         for ch_def in service.characteristics {
             let mut props = GattCharacteristicProperties::None;
@@ -76,27 +69,16 @@ impl BlePeripheral for WindowsPeripheral {
                 props |= GattCharacteristicProperties::Notify;
             }
 
-            let params = GattLocalCharacteristicParameters::new()
-                .map_err(|e| format!("params new failed: {e}"))?;
-            params
-                .SetCharacteristicProperties(props)
-                .map_err(|e| format!("set properties failed: {e}"))?;
-            params
-                .SetReadProtectionLevel(GattProtectionLevel::Plain)
-                .map_err(|e| format!("set read protection level failed: {e}"))?;
-            params
-                .SetWriteProtectionLevel(GattProtectionLevel::Plain)
-                .map_err(|e| format!("set write protection level failed: {e}"))?;
+            let params = GattLocalCharacteristicParameters::new()?;
+            params.SetCharacteristicProperties(props)?;
+            params.SetReadProtectionLevel(GattProtectionLevel::Plain)?;
+            params.SetWriteProtectionLevel(GattProtectionLevel::Plain)?;
 
             let ch_result = local_service
-                .CreateCharacteristicAsync(to_guid(ch_def.uuid), &params)
-                .map_err(|e| format!("create characteristic failed: {e}"))?
-                .join()
-                .map_err(|e| format!("create characteristic wait failed: {e}"))?;
+                .CreateCharacteristicAsync(to_guid(ch_def.uuid), &params)?
+                .join()?;
 
-            let local_ch = ch_result
-                .Characteristic()
-                .map_err(|e| format!("characteristic failed: {e}"))?;
+            let local_ch = ch_result.Characteristic()?;
 
             let tx_read = self.tx.clone();
             let pending_reads = self.pending_reads.clone();
@@ -132,8 +114,7 @@ impl BlePeripheral for WindowsPeripheral {
                         deferral.Complete()?;
                     }
                     Ok(())
-                }))
-                .map_err(|e| format!("read requested hook failed: {e}"))?;
+                }))?;
             
             let tx_write = self.tx.clone();
             local_ch
@@ -170,8 +151,7 @@ impl BlePeripheral for WindowsPeripheral {
                         deferral.Complete()?;
                     }
                     Ok(())
-                }))
-                .map_err(|e| format!("write requested hook failed: {e}"))?;
+                }))?;
 
             let tx_sub = self.tx.clone();
             local_ch
@@ -189,91 +169,69 @@ impl BlePeripheral for WindowsPeripheral {
                         });
                     }
                     Ok(())
-                }))
-                .map_err(|e| format!("subscribed clients changed hook failed: {e}"))?;
+                }))?;
             
             self.characteristics
-                .lock()
-                .map_err(|_| "mutex poisoned")?
+                .lock()?
                 .insert(ch_def.uuid, local_ch);
         }
 
         self.providers
-            .lock()
-            .map_err(|_| "mutex poisoned")?
+            .lock()?
             .push(provider);
 
         Ok(())
     }
 
-    fn start_advertising(&self, local_name: &str, service_uuids: &[Uuid]) -> Result<(), String> {
-        let params = GattServiceProviderAdvertisingParameters::new()
-            .map_err(|e| format!("params new failed: {e}"))?;
-        params
-            .SetIsDiscoverable(true)
-            .map_err(|e| format!("could not set to discoverable: {e}"))?;
-        params
-            .SetIsConnectable(true)
-            .map_err(|e| format!("could not set to connectable: {e}"))?;
+    fn start_advertising(&self, _local_name: &str, _service_uuids: &[Uuid]) -> BleResult<()> {
+        let params = GattServiceProviderAdvertisingParameters::new()?;
+        params.SetIsDiscoverable(true)?;
+        params.SetIsConnectable(true)?;
 
-        let providers = self.providers.lock().map_err(|_| "mutex poisoned")?;
+        let providers = self.providers.lock()?;
         for provider in providers.iter() {
             provider
-                .StartAdvertisingWithParameters(&params)
-                .map_err(|e| format!("could not start advertising: {e}"))?;
+                .StartAdvertisingWithParameters(&params)?;
         }
 
         let _ = self.tx.send(BleEvent::AdvertisingStarted);
         Ok(())
     }
 
-    fn stop_advertising(&self) -> Result<(), String> {
-        let providers = self.providers.lock().map_err(|_| "mutex poisoned")?;
+    fn stop_advertising(&self) -> BleResult<()> {
+        let providers = self.providers.lock()?;
         for provider in providers.iter() {
             let _ = provider.StopAdvertising();
         }
         Ok(())
     }
 
-    fn notify(&self, char_uuid: Uuid, data: &[u8]) -> Result<(), String> {
-        let chars = self.characteristics.lock().map_err(|_| "mutex poisoned")?;
+    fn notify(&self, char_uuid: Uuid, data: &[u8]) -> BleResult<()> {
+        let chars = self.characteristics.lock()?;
         let local_ch = chars
             .get(&char_uuid)
-            .ok_or_else(|| format!("characteristic {char_uuid} not found"))?;
+            .ok_or_else(|| BleError::CharacteristicNotFound(char_uuid.to_string()))?;
 
-        let writer = DataWriter::new().map_err(|e| format!("datawriter new failed: {e}"))?;
-        writer
-            .WriteBytes(data)
-            .map_err(|e| format!("write bytes failed: {e}"))?;
-        let buf = writer
-            .DetachBuffer()
-            .map_err(|e| format!("detach buffer failed: {e}"))?;
-
-        let _ = local_ch
-            .NotifyValueAsync(&buf)
-            .map_err(|e| format!("notify value failed: {e}"))?;
+        let writer = DataWriter::new()?;
+        writer.WriteBytes(data)?;
+        let buf = writer.DetachBuffer()?;
+        let _ = local_ch.NotifyValueAsync(&buf)?;
 
         Ok(())
     }
 
-    fn respond_to_read(&self, request_id: u64, data: &[u8]) -> Result<(), String> {
+    fn respond_to_read(&self, request_id: u64, data: &[u8]) -> BleResult<()> {
         let req = self
             .pending_reads
-            .lock()
-            .map_err(|_| "mutex poisoned")?
+            .lock()?
             .remove(&request_id)
-            .ok_or_else(|| format!("read request {request_id} not found"))?;
+            .ok_or(BleError::RequestNotFound(request_id))?;
 
-        let writer = DataWriter::new().map_err(|e| format!("datawriter new failed: {e}"))?;
-        writer
-            .WriteBytes(data)
-            .map_err(|e| format!("write bytes failed: {e}"))?;
-        let buf = writer
-            .DetachBuffer()
-            .map_err(|e| format!("detach buffer failed: {e}"))?;
+        let writer = DataWriter::new()?;
+        writer.WriteBytes(data)?;
+        let buf = writer.DetachBuffer()?;
         
-        req.RespondWithValue(&buf)
-            .map_err(|e| format!("respond with value failed: {e}"))?;
+        req.RespondWithValue(&buf)?;
         Ok(())
     }
 }

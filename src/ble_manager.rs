@@ -5,7 +5,7 @@ use godot::prelude::*;
 use tokio::runtime::Runtime;
 use uuid::Uuid;
 
-use crate::central::{self, BleCentral};
+use crate::central::{BleCentral};
 use crate::events::BleEvent;
 use crate::peripheral::{create_peripheral, BlePeripheral, CharDef, ServiceDef};
 
@@ -170,6 +170,13 @@ impl BleManager {
     #[func]
     fn stop_advertising(&self) {
         let _ = self.peripheral.stop_advertising();
+    }
+
+    #[func]
+    fn notify(&self, char_uuid: GString, data: PackedByteArray) {
+        if let Ok(ch) = Uuid::parse_str(&char_uuid.to_string()) {
+            let _ = self.peripheral.notify(ch, data.as_slice());
+        }
     }
 
     #[func]
