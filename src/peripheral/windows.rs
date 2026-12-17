@@ -219,7 +219,24 @@ impl BlePeripheral for WindowsPeripheral {
     }
 
     fn notify(&self, char_uuid: Uuid, data: &[u8]) -> Result<(), String> {
-        todo!()
+        let chars = self.characteristics.lock().map_err(|_| "mutex poisoned")?;
+        let local_ch = chars
+            .get(&char_uuid)
+            .ok_or_else(|| format!("characteristic {char_uuid} not found"))?;
+
+        let writer = DataWriter::new().map_err(|e| format!("datawriter new failed: {e}"))?;
+        writer
+            .WriteBytes(data)
+            .map_err(|e| format!("write bytes failed: {e}"))?;
+        let buf = writer
+            .DetachBuffer()
+            .map_err(|e| format!("detach buffer failed: {e}"))?;
+
+        let _ = local_ch
+            .NotifyValueAsync(&buf)
+            .map_err(|e| format!("notify value failed: {e}"))?;
+
+        Ok(())
     }
 
     fn respond_to_read(&self, request_id: u64, data: &[u8]) -> Result<(), String> {
