@@ -5,6 +5,9 @@ use uuid::Uuid;
 
 use crate::events::BleEvent;
 
+#[cfg(target_os="windows")]
+mod windows;
+
 pub struct CharDef {
     pub uuid: Uuid,
     pub readable: bool,
@@ -50,5 +53,12 @@ impl BlePeripheral for StubPeripheral {
 }
 
 pub fn create_peripheral(_runtime: Arc<Runtime>, _tx: Sender<BleEvent>) -> Box<dyn BlePeripheral> {
-    Box::new(StubPeripheral)
+    #[cfg(target_os="windows")]
+    {
+        return Box::new(windows::WindowsPeripheral::new(_runtime, _tx));
+    }
+    #[cfg(not(any(target_os="windows")))]
+    {
+        Box::new(StubPeripheral)
+    }
 }

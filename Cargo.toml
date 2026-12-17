@@ -12,3 +12,6 @@ futures = "0.3.34"
 godot = "0.5.6"
 tokio = { version = "1.54.2", features = ["rt-multi-thread", "sync", "time"] }
 uuid = { version = "1.29.3", features = ["v4"] }
+
+[target.'cfg(target_os="windows")'.dependencies]
+windows = { version = "0.101.0", features = ["Devices_Bluetooth", "Devices_Bluetooth_GenericAttributeProfile", "Foundation", "Foundation_Collections", "Storage_Streams"] }
