@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://b2v1nqh4omr1x"]
+
+[ext_resource type="Script" uid="uid://dp0rt5so5aofa" path="res://ble_test_a.gd" id="1_ig7tw"]
+
+[node name="Control" type="Control" unique_id=1114943792]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1090876983]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1670529126]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer" unique_id=14620968]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Starling BLE Manager Demo"
+
+[node name="TestButtonA" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1177513653]
+custom_minimum_size = Vector2(128, 48)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Start test A"
+
+[node name="BleTestA" type="StarlingBleManager" parent="." unique_id=1895423256]
+script = ExtResource("1_ig7tw")
+
+[connection signal="pressed" from="MarginContainer/VBoxContainer/TestButtonA" to="BleTestA" method="test"]
