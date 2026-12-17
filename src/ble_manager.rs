@@ -11,7 +11,7 @@ use crate::peripheral::{create_peripheral, BlePeripheral, CharDef, ServiceDef};
 
 #[derive(GodotClass)]
 #[class(base=Node)]
-pub struct BleManager {
+pub struct StarlingBleManager {
     base: Base<Node>,
     runtime: Arc<Runtime>,
     central: BleCentral,
@@ -21,7 +21,7 @@ pub struct BleManager {
 }
 
 #[godot_api]
-impl INode for BleManager {
+impl INode for StarlingBleManager {
     fn init(base: Base<Node>) -> Self {
         let runtime = Arc::new(
             Runtime::new().expect("failed to create tokio runtime"),
@@ -103,7 +103,7 @@ impl INode for BleManager {
 }
 
 #[godot_api]
-impl BleManager {
+impl StarlingBleManager {
     #[signal]
     fn device_discovered(id: GString, name: GString, rssi: i32);
     #[signal]

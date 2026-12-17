@@ -6,7 +6,7 @@ mod error;
 mod events;
 mod peripheral;
 
-struct StarlingBleManager;
+struct StarlingBleManagerExt;
 
 #[gdextension]
-unsafe impl ExtensionLibrary for StarlingBleManager {}
+unsafe impl ExtensionLibrary for StarlingBleManagerExt {}
