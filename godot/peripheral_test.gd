@@ -14,7 +14,7 @@ func test() -> void:
 	ble.subscription_changed.connect(_on_subscription_changed)
 	
 	ble.add_simple_service(SERVICE_UUID, CHAR_UUID)
-	ble.start_advertising("StarlingBLEManagerPeripheralTest", [SERVICE_UUID])
+	ble.start_advertising("StarlingBLEPeripheralTest", [SERVICE_UUID])
 
 
 func _on_write_requested(central_id: String, char_uuid: String, data: PackedByteArray) -> void:

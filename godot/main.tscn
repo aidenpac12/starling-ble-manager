@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://b2v1nqh4omr1x"]
 
 [ext_resource type="Script" uid="uid://bqfcpnqq3cdir" path="res://peripheral_test.gd" id="1_0xm2m"]
+[ext_resource type="Script" uid="uid://ctrt346i2fx0" path="res://central_test.gd" id="1_h2yge"]
 
 [node name="Control" type="Control" unique_id=1114943792]
 layout_mode = 3
@@ -35,10 +36,13 @@ text = "Starling BLE Manager Demo"
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="CentralTest" type="VBoxContainer" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=76376990]
+[node name="CentralTest" type="VBoxContainer" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=76376990 node_paths=PackedStringArray("ble", "test_output")]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 17
+script = ExtResource("1_h2yge")
+ble = NodePath("../../../../BleCentralManager")
+test_output = NodePath("LogView")
 
 [node name="StartTest" type="Button" parent="MarginContainer/VBoxContainer/HBoxContainer/CentralTest" unique_id=140221926]
 custom_minimum_size = Vector2(128, 48)
@@ -48,8 +52,8 @@ text = "Test Central mode"
 [node name="LogView" type="CodeEdit" parent="MarginContainer/VBoxContainer/HBoxContainer/CentralTest" unique_id=917031411]
 layout_mode = 2
 size_flags_vertical = 3
-editable = false
 emoji_menu_enabled = false
+wrap_mode = 1
 virtual_keyboard_enabled = false
 
 [node name="PeripheralTest" type="VBoxContainer" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=1392756114 node_paths=PackedStringArray("ble", "test_output")]
@@ -70,6 +74,9 @@ layout_mode = 2
 size_flags_vertical = 3
 wrap_mode = 1
 
+[node name="BleCentralManager" type="StarlingBleManager" parent="." unique_id=2022146892]
+
 [node name="BlePeripheralManager" type="StarlingBleManager" parent="." unique_id=1895423256]
 
+[connection signal="pressed" from="MarginContainer/VBoxContainer/HBoxContainer/CentralTest/StartTest" to="MarginContainer/VBoxContainer/HBoxContainer/CentralTest" method="test"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/HBoxContainer/PeripheralTest/StartTest" to="MarginContainer/VBoxContainer/HBoxContainer/PeripheralTest" method="test"]
