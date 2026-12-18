@@ -4,6 +4,7 @@ pub enum BleEvent {
     Connected { id: String },
     Disconnected { id: String },
     Notification { device_id: String, char_uuid: String, data: Vec<u8> },
+    ReadCompleted { device_id: String, char_uuid: String, data: Vec<u8> },
 
     AdvertisingStarted,
     WriteRequested { central_id: String, char_uuid: String, data: Vec<u8> },

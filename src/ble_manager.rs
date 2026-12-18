@@ -63,6 +63,13 @@ impl INode for StarlingBleManager {
                         &[device_id.to_variant(), char_uuid.to_variant(), bytes.to_variant()],
                     );
                 }
+                BleEvent::ReadCompleted { device_id, char_uuid, data } => {
+                    let bytes = PackedByteArray::from(data.as_slice());
+                    self.base_mut().emit_signal(
+                        "read_completed",
+                        &[device_id.to_variant(), char_uuid.to_variant(), bytes.to_variant()],
+                    );
+                }
 
                 BleEvent::AdvertisingStarted => {
                     self.base_mut().emit_signal("advertising_started", &[]);
@@ -113,6 +120,9 @@ impl StarlingBleManager {
     #[signal]
     fn notification_received(device_id: GString, char_uuid: GString, data: PackedByteArray);
     #[signal]
+    fn read_completed(device_id: GString, char_uuid: GString, data: PackedByteArray);
+
+    #[signal]
     fn advertising_started();
     #[signal]
     fn write_requested(central_id: GString, char_uuid: GString, data: PackedByteArray);
@@ -131,6 +141,44 @@ impl StarlingBleManager {
     #[func]
     fn stop_scan(&self) {
         self.central.stop_scan();
+    }
+
+    #[func]
+    fn connect_device(&self, device_id: GString) {
+        self.central.connect(device_id.to_string());
+    }
+
+    #[func]
+    fn disconnect_device(&self, device_id: GString) {
+        self.central.disconnect(device_id.to_string());
+    }
+
+    #[func]
+    fn read_characteristic(&self, device_id: GString, char_uuid: GString) {
+        if let Ok(uuid) = Uuid::parse_str(&char_uuid.to_string()) {
+            self.central.read_characteristic(device_id.to_string(), uuid);
+        }
+    }
+
+    #[func]
+    fn write_characteristic(
+        &self,
+        device_id: GString,
+        char_uuid: GString,
+        data: PackedByteArray,
+        with_response: bool,
+    ) {
+        if let Ok(uuid) = Uuid::parse_str(&char_uuid.to_string()) {
+            self.central
+                .write_characteristic(device_id.to_string(), uuid, data.to_vec(), with_response);
+        }
+    }
+
+    #[func]
+    fn subscribe(&self, device_id: GString, char_uuid: GString) {
+        if let Ok(uuid) = Uuid::parse_str(&char_uuid.to_string()) {
+            self.central.subscribe(device_id.to_string(), uuid);
+        }
     }
 
     #[func]
