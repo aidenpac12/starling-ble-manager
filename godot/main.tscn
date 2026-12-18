@@ -74,9 +74,9 @@ layout_mode = 2
 size_flags_vertical = 3
 wrap_mode = 1
 
-[node name="BleCentralManager" type="StarlingBleManager" parent="." unique_id=2022146892]
+[node name="BleCentralManager" type="StarlingBleCentralManager" parent="." unique_id=2022146892]
 
-[node name="BlePeripheralManager" type="StarlingBleManager" parent="." unique_id=1895423256]
+[node name="BlePeripheralManager" type="StarlingBlePeripheralManager" parent="." unique_id=1895423256]
 
 [connection signal="pressed" from="MarginContainer/VBoxContainer/HBoxContainer/CentralTest/StartTest" to="MarginContainer/VBoxContainer/HBoxContainer/CentralTest" method="test"]
 [connection signal="pressed" from="MarginContainer/VBoxContainer/HBoxContainer/PeripheralTest/StartTest" to="MarginContainer/VBoxContainer/HBoxContainer/PeripheralTest" method="test"]

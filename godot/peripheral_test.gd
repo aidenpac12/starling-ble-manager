@@ -3,7 +3,7 @@ extends VBoxContainer
 const SERVICE_UUID = "12345678-1234-5678-1234-56789abcdef0"
 const CHAR_UUID    = "12345678-1234-5678-1234-56789abcdef1"
 
-@export var ble: StarlingBleManager
+@export var ble: StarlingBlePeripheralManager
 @export var test_output: CodeEdit
 
 
