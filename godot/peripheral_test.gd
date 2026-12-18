@@ -8,6 +8,8 @@ const CHAR_UUID    = "12345678-1234-5678-1234-56789abcdef1"
 
 
 func test() -> void:
+	ble.ble_error.connect(func(msg): _append_to_test_output(msg))
+
 	ble.advertising_started.connect(func(): _append_to_test_output("advertising started!"))
 	ble.write_requested.connect(_on_write_requested)
 	ble.read_requested.connect(_on_read_requested)
