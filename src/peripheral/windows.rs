@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use tokio::runtime::Runtime;
 use uuid::Uuid;
 use windows::core::GUID;
+use windows::Devices::Bluetooth::BluetoothAdapter;
 use windows::Devices::Bluetooth::GenericAttributeProfile::{
     GattCharacteristicProperties, GattLocalCharacteristic, GattLocalCharacteristicParameters,
     GattProtectionLevel, GattReadRequest, GattServiceProvider,
@@ -25,6 +26,18 @@ fn to_guid(u: Uuid) -> GUID {
 
 fn from_guid(g: GUID) -> Uuid {
     Uuid::from_u128(g.to_u128())
+}
+
+fn check_peripheral_support() -> BleResult<()> {
+    let adapter = BluetoothAdapter::GetDefaultAsync()?.join()?;
+
+    if !adapter.IsPeripheralRoleSupported()? {
+        return Err(BleError::Platform(
+            "bluetooth adapter does not support Peripheral mode.".to_string(),
+        ));
+    }
+
+    Ok(())
 }
 
 pub struct WindowsPeripheral {
@@ -184,6 +197,8 @@ impl BlePeripheral for WindowsPeripheral {
     }
 
     fn start_advertising(&self, _local_name: &str, _service_uuids: &[Uuid]) -> BleResult<()> {
+        check_peripheral_support()?;
+        
         let params = GattServiceProviderAdvertisingParameters::new()?;
         params.SetIsDiscoverable(true)?;
         params.SetIsConnectable(true)?;
