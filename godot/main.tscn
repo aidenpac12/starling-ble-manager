@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://b2v1nqh4omr1x"]
 
-[ext_resource type="Script" uid="uid://dp0rt5so5aofa" path="res://ble_test_a.gd" id="1_ig7tw"]
+[ext_resource type="Script" uid="uid://bqfcpnqq3cdir" path="res://peripheral_test.gd" id="1_0xm2m"]
 
 [node name="Control" type="Control" unique_id=1114943792]
 layout_mode = 3
@@ -31,13 +31,45 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "Starling BLE Manager Demo"
 
-[node name="TestButtonA" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1177513653]
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=1910861925]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CentralTest" type="VBoxContainer" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=76376990]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 17
+
+[node name="StartTest" type="Button" parent="MarginContainer/VBoxContainer/HBoxContainer/CentralTest" unique_id=140221926]
 custom_minimum_size = Vector2(128, 48)
 layout_mode = 2
-size_flags_horizontal = 0
-text = "Start test A"
+text = "Test Central mode"
 
-[node name="BleTestA" type="StarlingBleManager" parent="." unique_id=1895423256]
-script = ExtResource("1_ig7tw")
+[node name="LogView" type="CodeEdit" parent="MarginContainer/VBoxContainer/HBoxContainer/CentralTest" unique_id=917031411]
+layout_mode = 2
+size_flags_vertical = 3
+editable = false
+emoji_menu_enabled = false
+virtual_keyboard_enabled = false
 
-[connection signal="pressed" from="MarginContainer/VBoxContainer/TestButtonA" to="BleTestA" method="test"]
+[node name="PeripheralTest" type="VBoxContainer" parent="MarginContainer/VBoxContainer/HBoxContainer" unique_id=1392756114 node_paths=PackedStringArray("ble", "test_output")]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+script = ExtResource("1_0xm2m")
+ble = NodePath("../../../../BlePeripheralManager")
+test_output = NodePath("LogView")
+
+[node name="StartTest" type="Button" parent="MarginContainer/VBoxContainer/HBoxContainer/PeripheralTest" unique_id=1177513653]
+custom_minimum_size = Vector2(128, 48)
+layout_mode = 2
+text = "Test Peripheral mode"
+
+[node name="LogView" type="CodeEdit" parent="MarginContainer/VBoxContainer/HBoxContainer/PeripheralTest" unique_id=735433006]
+layout_mode = 2
+size_flags_vertical = 3
+wrap_mode = 1
+
+[node name="BlePeripheralManager" type="StarlingBleManager" parent="." unique_id=1895423256]
+
+[connection signal="pressed" from="MarginContainer/VBoxContainer/HBoxContainer/PeripheralTest/StartTest" to="MarginContainer/VBoxContainer/HBoxContainer/PeripheralTest" method="test"]
