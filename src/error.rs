@@ -4,7 +4,10 @@ use std::sync::PoisonError;
 #[derive(Debug, Clone)]
 pub enum BleError {
     AdapterNotFound,
+
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     NotImplemented(&'static str),
+
     InvalidUuid(String),
     CharacteristicNotFound(String),
     RequestNotFound(u64),
@@ -16,7 +19,10 @@ impl fmt::Display for BleError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             BleError::AdapterNotFound => write!(f, "no bluetooth adapter was found"),
+
+            #[cfg(not(any(target_os = "windows", target_os = "linux")))]
             BleError::NotImplemented(feature) => write!(f, "{feature} is not implemented on this platform"),
+            
             BleError::InvalidUuid(u) => write!(f, "invalid UUID: {u}"),
             BleError::CharacteristicNotFound(u) => write!(f, "characteristic not found: {u}"),
             BleError::RequestNotFound(id) => write!(f, "pending request {id} not found"),

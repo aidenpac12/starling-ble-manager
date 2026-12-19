@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tokio::runtime::Runtime;
 use uuid::Uuid;
 
-#[cfg(not(any(target_os = "windows")))]
+#[cfg(not(any(target_os = "windows", target_os="linux")))]
 use crate::error::BleError;
 
 use crate::error::BleResult;
@@ -12,6 +12,10 @@ use crate::events::BleEvent;
 #[cfg(target_os="windows")]
 mod windows;
 
+#[cfg(target_os="linux")]
+mod linux;
+
+#[derive(Clone)]
 pub struct CharDef {
     pub uuid: Uuid,
     pub readable: bool,
@@ -19,6 +23,7 @@ pub struct CharDef {
     pub notifiable: bool,
 }
 
+#[derive(Clone)]
 pub struct ServiceDef {
     pub uuid: Uuid,
     pub characteristics: Vec<CharDef>,
@@ -32,10 +37,10 @@ pub trait BlePeripheral: Send + Sync {
     fn respond_to_read(&self, request_id: u64, data: &[u8]) -> BleResult<()>;
 }
 
-#[cfg(not(any(target_os = "windows")))]
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
 struct StubPeripheral;
 
-#[cfg(not(any(target_os = "windows")))]
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
 impl BlePeripheral for StubPeripheral {
     fn add_service(&self, _service: ServiceDef) -> BleResult<()> {
         Err(BleError::NotImplemented("peripheral mode"))
@@ -58,12 +63,16 @@ impl BlePeripheral for StubPeripheral {
     }
 }
 
-pub fn create_peripheral(_runtime: Arc<Runtime>, _tx: Sender<BleEvent>) -> Box<dyn BlePeripheral> {
+pub fn create_peripheral(runtime: Arc<Runtime>, tx: Sender<BleEvent>) -> Box<dyn BlePeripheral> {
     #[cfg(target_os="windows")]
     {
-        return Box::new(windows::WindowsPeripheral::new(_runtime, _tx));
+        return Box::new(windows::WindowsPeripheral::new(runtime, tx));
     }
-    #[cfg(not(any(target_os="windows")))]
+    #[cfg(target_os="linux")]
+    {
+        return Box::new(linux::LinuxPeripheral::new(runtime, tx))
+    }
+    #[cfg(not(any(target_os="windows", target_os = "linux")))]
     {
         Box::new(StubPeripheral)
     }
